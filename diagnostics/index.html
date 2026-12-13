@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TVU Go diagnostic 1.6.0</title>
+<style>html,body{margin:0;width:100%;height:100%;background:transparent}body{font-family:Arial,sans-serif;color:white}#panel{position:absolute;top:4%;left:4%;width:88%;box-sizing:border-box;background:#20252c;padding:2%;border:2px solid #72b9ff;font-size:clamp(12px,2.2vw,32px)}h1{font-size:1.2em;margin:0 0 .35em}p{margin:.25em 0}.pass{color:#8df0ac}.fail{color:#ffb0a8}.pending{color:#ffd27a}#marker{position:absolute;right:4%;bottom:4%;background:#dc2e2e;padding:1%;font-size:20px}svg{width:100%;height:1.7em}#fontSample{font-family:Jost,Arial,sans-serif;font-weight:900;font-style:italic}</style></head>
+<body><div id="panel"><h1>TVU GO • DIAGNOSTICS 1.6.0</h1><p class="pass">HTML — visible if you can read this</p><p id="js" class="pending">Inline JS — NOT RUN</p><p id="external" class="pending">External JS — NOT RUN</p><p id="svgStatus" class="pending">SVG measurement — NOT RUN</p><svg viewBox="0 0 500 40" xmlns="http://www.w3.org/2000/svg"><text id="svgText" x="10" y="30" font-size="28" fill="#8df0ac" transform="translate(5 0)">SVG TEXT TEST</text></svg><p id="font" class="pending">Google Fonts — NOT RUN</p><p id="fontSample">JOST BLACK ITALIC 900</p><p id="viewport"></p><p id="err"></p></div><div id="marker">BOTTOM RIGHT</div>
+<script>
+(function(){
+function set(id,t,ok){var e=document.getElementById(id);e.textContent=t;e.className=ok?'pass':'fail';}
+window.addEventListener('error',function(e){document.getElementById('err').textContent='Error: '+(e.message||'asset failure');});
+set('js','PASS — inline JavaScript executed',true);
+document.getElementById('viewport').textContent='Viewport: '+innerWidth+' × '+innerHeight;
+try{var el=document.getElementById('svgText'),b=el.getBBox(),p=el.getStartPositionOfChar(0);set('svgStatus','SVG metrics: '+Math.round(b.width)+' × '+Math.round(b.height)+'; x='+Math.round(p.x),b.width>0&&b.height>0);}catch(e){set('svgStatus','FAIL — SVG metrics: '+e.message,false);}
+var script=document.createElement('script');script.src='./probe.js';script.onerror=function(){set('external','FAIL — external script load',false);};document.head.appendChild(script);
+setTimeout(function(){if(document.getElementById('external').className==='pending')set('external','TIMEOUT — external script',false);},10000);
+var link=document.createElement('link');link.rel='stylesheet';link.href='https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,900;1,900&display=swap';
+link.onerror=function(){set('font','FAIL — Google stylesheet',false);};
+link.onload=function(){if(!document.fonts||!document.fonts.load){set('font','FAIL — Font Loading API missing',false);return;}Promise.all([document.fonts.load('900 32px Jost','MAIN TITLE'),document.fonts.load('italic 900 32px Jost','LIVE')]).then(function(a){var ok=a[0].length>0&&a[1].length>0;set('font',ok?'PASS — Jost normal + italic loaded':'FAIL — Jost faces not found',ok);}).catch(function(e){set('font','FAIL — '+e.message,false);});};
+document.head.appendChild(link);setTimeout(function(){if(document.getElementById('font').className==='pending')set('font','TIMEOUT — Google Fonts',false);},15000);
+})();
+</script></body></html>
