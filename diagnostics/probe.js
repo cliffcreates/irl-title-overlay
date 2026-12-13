@@ -1,0 +1,1 @@
+document.getElementById('external').textContent='PASS — external JavaScript executed';document.getElementById('external').className='pass';
