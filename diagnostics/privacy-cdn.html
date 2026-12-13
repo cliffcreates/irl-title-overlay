@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>IRL Privacy — Twitch CDN diagnostic 1.7.0</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#171717;color:#fff;font-family:Arial,sans-serif}
+#art{position:absolute;inset:0;width:100%;height:100%;background:#171717}
+#panel{position:absolute;top:3%;left:3%;width:94%;box-sizing:border-box;padding:1.5%;background:#20252c;border:1px solid #7799aa;font-size:clamp(8px,1.65vw,28px);line-height:1.25;overflow-wrap:anywhere}
+h1{font-size:1.08em;margin:0 0 .35em}p{margin:.2em 0}.pass{color:#a0e6b6}.fail{color:#ffb3ab}.pending{color:#ffda98}
+#swatches{display:flex;height:1.1em;margin-top:.35em}#swatches span{flex:1}
+</style></head><body>
+<svg id="art" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<defs><radialGradient id="blue"><stop id="s1" stop-color="#526d7e"/><stop offset="1" stop-color="#171717" stop-opacity="0"/></radialGradient><radialGradient id="bronze"><stop id="s2" stop-color="#91785a"/><stop offset="1" stop-color="#171717" stop-opacity="0"/></radialGradient></defs>
+<rect width="1920" height="1080" fill="#171717"/>
+<ellipse cx="310" cy="220" rx="830" ry="660" fill="url(#blue)"/>
+<ellipse cx="1670" cy="885" rx="760" ry="600" fill="url(#bronze)"/>
+<g fill="white" font-family="Jost,Arial,sans-serif" font-weight="900" text-anchor="middle">
+<text x="966" y="565" fill="black" font-size="134">PRIVACY</text><text x="954" y="565" font-size="134">PRIVACY</text>
+<text x="963" y="660" font-size="53" font-style="italic" fill="black">BACK IN A BIT</text><text x="957" y="660" font-size="53" font-style="italic">BACK IN A BIT</text>
+</g></svg>
+<div id="panel"><h1>PRIVACY CDN DIAGNOSTICS • 1.7.0</h1>
+<p id="channel"></p><p id="direct" class="pending">Display-only image load: pending</p><p id="cors" class="pending">CORS image load: pending</p><p id="pixels" class="pending">Canvas pixel read: pending</p><p id="encoded" class="pending">Processed PNG export: pending</p><p id="result">Background: safe simulated palette</p><div id="swatches"></div></div>
+<script>
+(function(){
+"use strict";
+var name=new URLSearchParams(location.search).get("channel")||"";
+function set(id,value,cls){var e=document.getElementById(id);e.textContent=value;if(cls)e.className=cls;}
+function swatches(colors){var el=document.getElementById("swatches");el.textContent="";colors.forEach(function(c){var s=document.createElement("span");s.style.background=c;s.title=c;el.appendChild(s);});}
+swatches(["#171717","#526d7e","#344550","#625746","#91785a"]);
+var fonts=document.createElement("link");fonts.rel="stylesheet";fonts.href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,900;1,900&display=swap";document.head.appendChild(fonts);
+if(!/^[a-zA-Z0-9_]{1,25}$/.test(name)){set("channel","Supply ?channel=LIVE_CHANNEL in URL","fail");return;}
+name=name.toLowerCase();
+set("channel","Twitch channel: "+name+" | Single retrieval test");
+var url="https://static-cdn.jtvnw.net/previews-ttv/live_user_"+name+"-640x360.jpg?probe="+Date.now();
+function load(cors,cb){
+  var img=new Image(),done=false;
+  var timer=setTimeout(function(){finish(false,"timeout");},12000);
+  function finish(ok,msg){if(done)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;cb(ok,msg,img);}
+  if(cors)img.crossOrigin="anonymous";
+  img.onload=function(){finish(true,img.naturalWidth+" × "+img.naturalHeight);};
+  img.onerror=function(){finish(false,"network, unavailable thumbnail, or CORS restriction");};
+  img.src=url;
+}
+load(false,function(ok,msg){set("direct","Display-only image load: "+(ok?"PASS — ":"FAIL — ")+msg,ok?"pass":"fail");});
+load(true,function(ok,msg,img){
+  set("cors","CORS image load: "+(ok?"PASS — ":"FAIL — ")+msg,ok?"pass":"fail");
+  if(!ok){set("pixels","Canvas pixel read: NOT POSSIBLE via this request","fail");set("encoded","Processed PNG export: SKIPPED","fail");return;}
+  try{
+    var c=document.createElement("canvas");c.width=32;c.height=18;
+    var ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(img,0,0,32,18);
+    var data=ctx.getImageData(0,0,32,18).data;
+    set("pixels","Canvas pixel read: PASS — "+data.length+" bytes","pass");
+    var bins={};
+    for(var i=0;i<data.length;i+=4){
+      var r=data[i],g=data[i+1],b=data[i+2],key=[r>>5,g>>5,b>>5].join(",");
+      var item=bins[key]||(bins[key]={n:0,r:0,g:0,b:0});item.n++;item.r+=r;item.g+=g;item.b+=b;
+    }
+    var top=Object.keys(bins).map(function(k){return bins[k];}).sort(function(a,b){return b.n-a.n;}).slice(0,5);
+    var colors=top.map(function(v){return "#"+[v.r,v.g,v.b].map(function(x){return Math.round(x/v.n).toString(16).padStart(2,"0");}).join("");});
+    swatches(colors);
+    var out=document.createElement("canvas");out.width=12;out.height=7;out.getContext("2d").drawImage(c,0,0,12,7);
+    var png=out.toDataURL("image/png");
+    set("encoded","Processed PNG export: "+(png.indexOf("data:image/png;base64,")===0?"PASS":"FAIL"),png.indexOf("data:image/png;base64,")===0?"pass":"fail");
+    var tint=function(hex){return "#"+[1,3,5].map(function(i){return Math.round(parseInt(hex.slice(i,i+2),16)*.48+15).toString(16).padStart(2,"0");}).join("");};
+    document.getElementById("s1").setAttribute("stop-color",tint(colors[0]));
+    document.getElementById("s2").setAttribute("stop-color",tint(colors[colors.length-1]));
+    set("result","Background: generated from extracted colours; original never displayed","pass");
+    c.width=c.height=0;out.width=out.height=0;img.removeAttribute("src");
+  }catch(e){set("pixels","Canvas processing: FAIL — "+e.message,"fail");set("encoded","Processed PNG export: NOT CONFIRMED","fail");}
+});
+})();
+</script></body></html>
