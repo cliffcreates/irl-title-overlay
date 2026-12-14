@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>IRL Title — Privacy staging wrapper 1.7.8.6</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 15% 15%, #405664 0%, transparent 48%), radial-gradient(ellipse at 86% 85%, #665640 0%, transparent 45%), #171717}
+#base{position:fixed;inset:0;background:radial-gradient(ellipse at 15% 15%, #405664 0%, transparent 48%), radial-gradient(ellipse at 86% 85%, #665640 0%, transparent 45%), #171717;pointer-events:none}
+#frame{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;background:radial-gradient(ellipse at 15% 15%, #405664 0%, transparent 48%), radial-gradient(ellipse at 86% 85%, #665640 0%, transparent 45%), #171717;visibility:hidden}
+#frame.ready{visibility:visible}
+</style></head><body><div id="base" aria-hidden="true"></div>
+<script>
+(function(){
+"use strict";
+var frame=document.createElement("iframe");frame.id="frame";frame.title="StreamElements overlay";frame.referrerPolicy="no-referrer";
+var url,loaded=false,revealed=false,ready=false,timer=0;
+function fit(){var w=window.innerWidth,h=window.innerHeight,k=Math.min(w/1920,h/1080);frame.style.transform="scale("+k+")";frame.style.left=(w-1920*k)/2+"px";frame.style.top=(h-1080*k)/2+"px";}
+function reveal(){if(revealed||!loaded||!ready)return;revealed=true;clearTimeout(timer);frame.classList.add("ready");console.log("[IRL Privacy wrapper] Child ready; opaque base retained");}
+function signal(){try{frame.contentWindow.postMessage({type:"IRLPrivacyVisibility",visible:!document.hidden},url.origin);}catch(e){}}
+window.addEventListener("resize",fit);window.addEventListener("orientationchange",fit);fit();
+try{
+ url=new URL(decodeURIComponent(location.hash.slice(1)));
+ if(url.protocol!=="https:"||!(url.hostname==="streamelements.com"||url.hostname.endsWith(".streamelements.com"))||url.username||url.password||!url.pathname.startsWith("/overlay/"))throw Error("Expected HTTPS StreamElements overlay URL");
+ // Cross-origin nested widget may have null origin. Readiness is only a visual hint;
+ // a message never removes or alters the independent opaque base.
+ window.addEventListener("message",function(e){if(e.data?.type!=="IRLPrivacyReady"||e.data?.version!=="1.7.8.6")return;
+ if(e.origin!==url.origin&&e.origin!=="null")return;
+ ready=true;reveal();});
+ frame.addEventListener("load",function(){loaded=true;signal();reveal();});
+ document.addEventListener("visibilitychange",signal);window.addEventListener("pageshow",signal);
+ window.addEventListener("pagehide",function(){try{frame.contentWindow.postMessage({type:"IRLPrivacyVisibility",visible:false},url.origin);}catch(e){}});
+ // Do not navigate an already visible blank iframe. Insert once with final URL.
+ frame.src=url.href;document.body.appendChild(frame);
+ timer=setTimeout(function(){if(!revealed)console.warn("[IRL Privacy wrapper] Child readiness unavailable; retaining opaque Ambient");},20000);
+}catch(e){console.error("[IRL Privacy wrapper]",e.message);}
+})();
+</script></body></html>
