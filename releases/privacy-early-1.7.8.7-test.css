@@ -1,0 +1,5 @@
+/* V1.7.8.7 — append ONLY to the fixed Privacy TEST widget CSS.
+   Never append to the master or non-Privacy widgets. */
+html, body {
+  background: radial-gradient(ellipse at 15% 15%, #405664 0%, transparent 48%), radial-gradient(ellipse at 86% 85%, #665640 0%, transparent 45%), #171717 !important;
+}
