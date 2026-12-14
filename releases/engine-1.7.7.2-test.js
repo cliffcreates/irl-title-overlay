@@ -808,6 +808,9 @@ function exportSettings() {
   } catch(error) { console.warn('[IRL Title] Copy JSON from console.',error); }
 }
 async function importSettings() {
+  if(importing||recoveryBusy||publishing)throw Error('Settings operation already running');
+  importing=true;
+  try{
   const status=await SE_API.getOverlayStatus();
   if(role!=='master' || !status.isEditorMode||!contextReady||editorSync||publishing) throw Error('Import requires a settled master editor');
   const importEpoch=epoch;
@@ -839,6 +842,7 @@ async function importSettings() {
   for(const [k,v] of changes) SE_API.setField(k,v,false);
   SE_API.setField('settingsJson','',true);
   console.log('[IRL Title] Import requested. Verify fields, then click Save.');
+  }finally{importing=false;}
 }
 // Shared configuration: master writes only on explicit editor button.
 const STORE_KEY = 'IRLTitleConfigV173Test';
@@ -860,7 +864,7 @@ function validRecord(record) {
     requiredKeys.every(k => own(record.settings,k));
 }
 async function publish() {
-  if(role !== 'master' || publishing) return;
+  if(role !== 'master' || publishing || recoveryBusy || importing) return;
   if(!contextReady||editorSync)throw Error('Contextual fields are synchronising; wait for field reload before publishing');
   publishing = true;
   try {
@@ -963,7 +967,7 @@ function contextualPlan(fields){
       for(const [key,suffix] of Object.entries(map)){
         let value=normalizeEditorValue(key,fields[key]);
         // Shared graphics cannot inherit themselves.
-        if(key==='editorGraphicMode'&&owner==='shared'&&value==='shared')value='custom';
+        if(key==='editorGraphicMode'&&owner==='shared'&&value==='shared'){value='custom';if(next==='shared')set(key,value);}
         set(keyFor(owner,suffix),value);
       }
     }
@@ -1026,7 +1030,7 @@ function loadWidget(fields) {
 const RECOVERY_KEY=STORE_KEY+'Recovery';
 const privacyReset={"privacyEffect":"frost","privacyPalette":"auto","privacyBlurStrength":32,"privacyPixelStrength":65,"privacyPhotoWidth":200,"privacyPhotoRadius":50,"privacyBrightness":85,"privacyLighting":"auto","privacyTreatment":"natural","privacyWeather":"neutral","privacyColors":10,"privacySpeed":20,"privacyIntensity":50,"privacyAmbientStrength":50,"privacyMosaicStrength":50,"privacyTile":56,"privacyMotion":"organic","privacyParticles":false,"privacySolidColor":"#171717"};
 const retainedAccount=['privacyTwitch','location','showDate','zoneMode','manualZone','dateFormat','dateLocale','separator'];
-let recoveryBusy=false;
+let recoveryBusy=false,importing=false;
 function invalidateBuffers(){
   for(const k of ['editorSchema','editorLoadedScene','editorMediaOwner','editorEffectOwner'])SE_API.setField(k,'',false);
 }
@@ -1052,7 +1056,7 @@ async function backupSnapshot(reason,settings){
 }
 async function editorGuard(){
   const id=epoch,status=await SE_API.getOverlayStatus();
-  if(id!==epoch||role!=='master'||!status||!status.isEditorMode||!contextReady||editorSync||publishing)throw Error('Wait for contextual fields to settle');
+  if(id!==epoch||role!=='master'||!status||!status.isEditorMode||!contextReady||editorSync||publishing||importing)throw Error('Wait for contextual fields to settle');
   return id;
 }
 function applyCanonical(values){
@@ -1063,6 +1067,7 @@ function applyCanonical(values){
   SE_API.setField('confirmReset',false,true);
 }
 async function resetGroup(group){
+  if(recoveryBusy||importing||publishing)throw Error('Settings operation already running');
   const id=await editorGuard();
   let values={};
   if(group==='privacy')values={...privacyReset};
@@ -1076,7 +1081,7 @@ async function resetGroup(group){
   applyCanonical(values);
 }
 async function recoveryAction(action){
-  if(recoveryBusy)throw Error('Recovery operation running');
+  if(recoveryBusy||importing||publishing)throw Error('Settings operation already running');
   recoveryBusy=true;
   try{
     const id=await editorGuard();
