@@ -6,6 +6,7 @@ const defaults = {
   "privacyBlurStrength":32,
   "startingGraphicMode":"shared",
   "startingGraphicUrl":"",
+  "startingGraphicExternalUrl":"",
   "startingGraphicWidth":400,
   "startingGraphicHeight":250,
   "startingGraphicScale":100,
@@ -17,6 +18,7 @@ const defaults = {
   "startingGraphicAspect":true,
   "endingGraphicMode":"shared",
   "endingGraphicUrl":"",
+  "endingGraphicExternalUrl":"",
   "endingGraphicWidth":400,
   "endingGraphicHeight":250,
   "endingGraphicScale":100,
@@ -28,6 +30,7 @@ const defaults = {
   "endingGraphicAspect":true,
   "brbGraphicMode":"shared",
   "brbGraphicUrl":"",
+  "brbGraphicExternalUrl":"",
   "brbGraphicWidth":400,
   "brbGraphicHeight":250,
   "brbGraphicScale":100,
@@ -39,6 +42,7 @@ const defaults = {
   "brbGraphicAspect":true,
   "privacyGraphicMode":"shared",
   "privacyGraphicUrl":"",
+  "privacyGraphicExternalUrl":"",
   "privacyGraphicWidth":400,
   "privacyGraphicHeight":250,
   "privacyGraphicScale":100,
@@ -269,7 +273,7 @@ function effective(fields) {
   if(mode==='none')v.seasonShow=false;
   if(mode==='custom'||mode==='url'){
     for(const suffix of Object.keys(graphicTransforms))v['season'+suffix]=v[scene+'Graphic'+suffix];
-    v.seasonUrl=v[scene+'GraphicUrl'];
+    v.seasonUrl=mode==='url'?(/^https:\/\//i.test(String(v[scene+'GraphicExternalUrl']||''))?v[scene+'GraphicExternalUrl']:''):v[scene+'GraphicUrl'];
   }
   return v;
 }
@@ -888,7 +892,7 @@ async function refreshShared() {
 }
 
 /* Native contextual fields POC. Persisted owner tags prevent cross-profile writes. */
-const editorMap={editorMainTitle:'MainTitle',editorSubtitle:'Subtitle',editorOffset:'Offset',editorShowLive:'LiveShow',editorSubtitleMode:'SubtitleMode',editorAlignment:'Align',editorMargin:'Margin',editorShowMain:'MainShow',editorShowSub:'SubShow',editorShowGraphic:'SeasonShow',editorGraphicMode:'GraphicMode',editorGraphicUrl:'GraphicUrl',editorGraphicWidth:'GraphicWidth',editorGraphicHeight:'GraphicHeight',editorGraphicScale:'GraphicScale',editorGraphicGap:'GraphicGap',editorGraphicX:'GraphicX',editorGraphicRotation:'GraphicRotation',editorGraphicOpacity:'GraphicOpacity',editorGraphicLayer:'GraphicLayer',editorGraphicAspect:'GraphicAspect'};
+const editorMap={editorMainTitle:'MainTitle',editorSubtitle:'Subtitle',editorOffset:'Offset',editorShowLive:'LiveShow',editorSubtitleMode:'SubtitleMode',editorAlignment:'Align',editorMargin:'Margin',editorShowMain:'MainShow',editorShowSub:'SubShow',editorShowGraphic:'SeasonShow',editorGraphicMode:'GraphicMode',editorGraphicUrl:'GraphicUrl',editorGraphicExternalUrl:'GraphicExternalUrl',editorGraphicWidth:'GraphicWidth',editorGraphicHeight:'GraphicHeight',editorGraphicScale:'GraphicScale',editorGraphicGap:'GraphicGap',editorGraphicX:'GraphicX',editorGraphicRotation:'GraphicRotation',editorGraphicOpacity:'GraphicOpacity',editorGraphicLayer:'GraphicLayer',editorGraphicAspect:'GraphicAspect'};
 function canonicalKey(scene,suffix){
   if(scene==='starting'&&suffix==='MainTitle')return 'mainTitle';
   if(scene==='starting'&&suffix==='LiveShow')return 'liveShow';
