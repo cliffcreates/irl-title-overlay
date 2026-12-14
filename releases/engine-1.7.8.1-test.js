@@ -583,7 +583,7 @@ function makePrivacy(shield){
     if(!latest||![true,1,'true','1','on'].includes(latest.debug))return;
     const el=document.getElementById('debugText');if(!el)return;
     const svgNS='http://www.w3.org/2000/svg';
-    const base=el.firstElementChild?el.firstElementChild.textContent:el.textContent.split(' | Privacy source:')[0];
+    const base=(el.firstElementChild?el.firstElementChild.textContent:el.textContent.split(' | Privacy source:')[0]).split(' | Engine:')[0];
     const detail=photo&&settings.mode==='pixel'?' | Pixelation: '+settings.detail+'x'+Math.max(1,Math.round(settings.detail*9/16)):photo&&settings.mode==='frost'?' | Frosted: '+settings.detail+'px / radius '+settings.blur+'px':'';
     const lines=[base+' | Engine: '+(window.IRLTitleBootSource||'remote')+' | Config: '+configSource,'Session '+session+' | Requests '+captures+(capturedAt?' | Captured '+new Date(capturedAt).toISOString().slice(11,19)+' UTC':''),'Privacy source: '+sourceState+detail];
     const stamp=JSON.stringify(lines);
@@ -935,9 +935,9 @@ async function importSettings() {
 // Shared configuration: master writes only on explicit editor button.
 const STORE_KEY = 'IRLTitleConfigV173Test';
 let configSource='editor';
-const configCacheKey='IRLTitle:staging:config:'+location.pathname;
-function cacheConfig(record){try{localStorage.setItem(configCacheKey,JSON.stringify(record));}catch(e){console.warn('[IRL Resilience] Config cache unavailable',e.message);}}
-function readCachedConfig(){try{const r=JSON.parse(localStorage.getItem(configCacheKey)||'null');return validRecord(r)?r:null;}catch{return null;}}
+let configCacheKey=null;
+function cacheConfig(record){if(!configCacheKey)return;try{localStorage.setItem(configCacheKey,JSON.stringify(record));}catch(e){console.warn('[IRL Resilience] Config cache unavailable',e.message);}}
+function readCachedConfig(){if(!configCacheKey)return null;try{const r=JSON.parse(localStorage.getItem(configCacheKey)||'null');return validRecord(r)?r:null;}catch{return null;}}
 
 const diagnosticKeys = ['debug','testBackground','testBackgroundColor'];
 const sharedKeys = settingsKeys.filter(k => !['widgetName','sceneProfile'].includes(k));
@@ -999,7 +999,7 @@ async function refreshShared() {
       console.log('[IRL Title] Received relevant configuration:',fixedScene,record.publishedAt);
       requestRender(fields);
     }
-  } catch(error) { if(id===epoch){report(error);configSource='last published memory';if(!desired){const cached=readCachedConfig();if(cached){configSource='cached';requestRender({...defaults,...cached.settings,sceneProfile:fixedScene});console.warn('[IRL Resilience] Using cached publication',cached.publishedAt);}else{configSource='emergency defaults';requestRender({...defaults,sceneProfile:fixedScene,debug:false,testBackground:false});console.warn('[IRL Resilience] No cached publication; using defaults');}}} }
+  } catch(error) { if(id===epoch){report(error);if(configSource==='shared store')configSource='last published memory';if(!desired){const cached=readCachedConfig();if(cached){configSource='cached';requestRender({...defaults,...cached.settings,sceneProfile:fixedScene});console.warn('[IRL Resilience] Using cached publication',cached.publishedAt);}else{configSource='emergency defaults';requestRender({...defaults,sceneProfile:fixedScene,debug:false,testBackground:false});console.warn('[IRL Resilience] No cached publication; using defaults');}}} }
   finally {
     reading=false;
     if(readAgain) {readAgain=false;refreshShared();}
@@ -1120,7 +1120,7 @@ async function contextualize(fields,id){
 let catalogueChannel='';
 function loadWidget(fields,channel) {
   const cid=String(channel?.id||channel?._id||'');
-  if(/^[a-f0-9]{24}$/i.test(cid))catalogueChannel=cid;
+  if(/^[a-f0-9]{24}$/i.test(cid)){catalogueChannel=cid;configCacheKey='IRLTitle:staging:config:'+cid;}else{configCacheKey=null;}
   fields=fields||{};
   contextReady=false;
   rawFields=JSON.parse(JSON.stringify(fields));
