@@ -50,5 +50,11 @@
     "label": "Simulate decorative graphic unavailable",
     "value": false,
     "group": "Advanced"
+  },
+  "resetOutageSimulation": {
+    "type": "button",
+    "label": "Reset outage simulation",
+    "value": "Reset",
+    "group": "Advanced"
   }
 }
