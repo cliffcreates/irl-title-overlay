@@ -348,7 +348,7 @@ function formattedDate(date, pattern, zone, lang) {
 }
 function styleText(el,size,color,live=false,italic=false) {
   attr(el,{'font-size':size,fill:color,x:0,y:0});
-  el.style.fontFamily=embeddedFontActive?'"IRL Jost Embedded", Arial, sans-serif':`${str(live?'liveFontFamily':'fontFamily')}, "Arial Black", Arial, sans-serif`;
+  el.style.fontFamily=systemFontActive?'Arial Black, Arial, sans-serif':embeddedFontActive?'"IRL Jost Embedded", Arial, sans-serif':`${str(live?'liveFontFamily':'fontFamily')}, "Arial Black", Arial, sans-serif`;
   el.style.fontWeight=String(num(live?'liveFontWeight':'fontWeight'));
   el.style.fontStyle=(live||italic)?'italic':'normal';
 }
@@ -502,9 +502,9 @@ async function embeddedFonts(){
   }
   return bounded(embeddedFontsPromise,'Embedded Jost');
 }
-let embeddedFontActive=false;
+let embeddedFontActive=false,systemFontActive=false;
 async function loadFonts(id) {
-  embeddedFontActive=false;
+  embeddedFontActive=false;systemFontActive=false;
   const branded=str('fontFamily').toLowerCase()==='jost'&&str('liveFontFamily').toLowerCase()==='jost'&&num('fontWeight')===900&&num('liveFontWeight')===900;
   if(branded){
     try{await embeddedFonts();if(id!==revision)return false;embeddedFontActive=true;fontStatus='embedded Jost';return true;}
@@ -514,7 +514,7 @@ async function loadFonts(id) {
   const url=str('fontUrl').trim();
   fontStatus=url?'loading':'fallback / local';
   if(fontLink && fontHref!==url){fontLink.remove();fontLink=null;fontPromise=null;}
-  if(!url)return str('fontFailure')==='system';
+  if(!url){systemFontActive=str('fontFailure')==='system';fontStatus=systemFontActive?'system fallback':'font unavailable / hidden';return systemFontActive;}
   try {
     if(simulated('simWebFont'))throw Error('Simulated web font failure');
     if(!document.fonts)throw new Error('Font Loading API unavailable');
@@ -545,7 +545,7 @@ async function loadFonts(id) {
     return true;
   } catch(error) {
     if(id===revision){
-      fontStatus=str('fontFailure')==='system'?'system fallback':'font unavailable / hidden';
+      systemFontActive=str('fontFailure')==='system';fontStatus=systemFontActive?'system fallback':'font unavailable / hidden';
       if(fontLink)fontLink.remove();
       fontLink=null;fontPromise=null;fontHref=null;
       console.warn('[IRL Resilience] Web font unavailable;',fontStatus,error);
@@ -712,9 +712,9 @@ function makePrivacy(shield){
     const svgNS='http://www.w3.org/2000/svg';
     const base=(el.firstElementChild?el.firstElementChild.textContent:el.textContent.split(' | Privacy source:')[0]).split(' | Engine:')[0];
     const detail=photo&&settings.mode==='pixel'?' | Pixelation: '+settings.detail+'x'+Math.max(1,Math.round(settings.detail*9/16)):photo&&settings.mode==='frost'?' | Frosted: '+settings.detail+'px / radius '+settings.blur+'px':'';
-    const lines=[base+' | Engine: '+(window.IRLTitleBootSource||'remote')+' | Config: '+configSource,'Session '+session+' | Requests '+captures+(capturedAt?' | Captured '+new Date(capturedAt).toISOString().slice(11,19)+' UTC':''),'Privacy source: '+sourceState+detail];
+    const lines=[base, 'Engine: embedded | Config: '+configSource,'Session '+session+' | Requests '+captures+(capturedAt?' | Captured '+new Date(capturedAt).toISOString().slice(11,19)+' UTC':''),'Privacy source: '+sourceState+detail];
     const stamp=JSON.stringify(lines);
-    if(el.getAttribute('data-irl-debug')===stamp&&el.children.length===3)return;
+    if(el.getAttribute('data-irl-debug')===stamp&&el.children.length===4)return;
     el.textContent='';
     const x='110';el.setAttribute('x',x);el.setAttribute('y','86');
     for(let i=0;i<lines.length;i++){const span=document.createElementNS(svgNS,'tspan');span.setAttribute('x',x);span.setAttribute('dy',i===0?'0':'1.35em');span.textContent=lines[i];el.appendChild(span);}
@@ -1069,7 +1069,7 @@ let configSource='editor';
 
 const diagnosticKeys = ['debug','testBackground','testBackgroundColor'];
 const sharedKeys = settingsKeys.filter(k => !['widgetName','sceneProfile'].includes(k));
-const requiredKeys = sharedKeys.filter(k => !diagnosticKeys.includes(k) && !k.startsWith('privacy')&&!/^(starting|ending|brb)Graphic/.test(k)&&!['seasonMode','seasonExternalUrl'].includes(k));
+const requiredKeys = sharedKeys.filter(k => !diagnosticKeys.includes(k) && !k.startsWith('privacy')&&!/^(starting|ending|brb)Graphic/.test(k)&&!['seasonMode','seasonExternalUrl','fontFailure'].includes(k));
 let role = 'master', fixedScene = 'starting';
 let epoch = 0, pollTimer, reading = false, readAgain = false;
 let publishing = false;
@@ -1376,8 +1376,12 @@ window.addEventListener('onEventReceived',e=>{
     if(event.data && event.data.key==='customWidget.'+STORE_KEY) refreshShared();
     return;
   }
-  if(role!=='master' || !rawFields) return;
+  if(!rawFields) return;
   if(detail.listener!=='widget-button' && event.listener!=='widget-button') return;
+  if(event.field==='resetOutageSimulation'){
+    SE_API.getOverlayStatus().then(status=>{if(!status?.isEditorMode)return;const keys=['simStore','simWebFont','simEmbeddedFont','simThumbnail','simGraphic'];keys.forEach((k,i)=>SE_API.setField(k,false,i===keys.length-1));}).catch(report);return;
+  }
+  if(role!=='master')return;
   if(event.field==='refreshPrivacyThumbnail'){
     if(privacyState)privacyState.refresh('manual master diagnostic');
     else console.warn('[IRL Privacy] Select Privacy mode in Scene selection first');
@@ -1388,10 +1392,6 @@ window.addEventListener('onEventReceived',e=>{
     console.log('[IRL Media] Browse emotes:',url);
     try{const popup=window.open(url,'_blank','noopener,noreferrer');if(!popup)console.log('[IRL Media] If no tab opened, use the console URL');}
     catch(e){console.warn('[IRL Media] Popup unavailable; use the console URL');}
-  }
-  if(event.field==='resetOutageSimulation'){
-    const keys=['simStore','simWebFont','simEmbeddedFont','simThumbnail','simGraphic'];
-    keys.forEach((k,i)=>SE_API.setField(k,false,i===keys.length-1));
   }
   if(event.field==='exportSettings') exportSettings();
   if(event.field==='importSettings') importSettings().catch(report);
