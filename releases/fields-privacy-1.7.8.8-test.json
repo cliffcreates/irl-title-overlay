@@ -1,0 +1,102 @@
+{
+  "widgetRole": {
+    "type": "hidden",
+    "value": "production"
+  },
+  "sceneProfile": {
+    "type": "dropdown",
+    "label": "Scene",
+    "value": "privacy",
+    "group": "Scene selection",
+    "options": {
+      "starting": "Starting Soon",
+      "ending": "Ending Soon",
+      "brb": "BRB",
+      "privacy": "Privacy"
+    }
+  },
+  "receiverRenderingOverride": {
+    "type": "dropdown",
+    "label": "Local rendering override",
+    "value": "static",
+    "group": "Advanced",
+    "options": {
+      "static": "Static backgrounds only (TVU Go)",
+      "inherit": "Inherit master",
+      "lightweight": "Lightweight CSS animation (experimental)"
+    }
+  },
+  "receiverViewportScaling": {
+    "type": "dropdown",
+    "label": "Local viewport scaling",
+    "value": "tvu",
+    "group": "Advanced",
+    "options": {
+      "native": "Native StreamElements",
+      "fit": "Fit 16:9 composition",
+      "fill": "Fill viewport (may crop)",
+      "tvu": "TVU screen fit (experimental)",
+      "manual": "Manual canvas scale (TVU)"
+    }
+  },
+  "debug": {
+    "type": "checkbox",
+    "label": "Emergency debug guides",
+    "value": true,
+    "group": "Advanced"
+  },
+  "debugScale": {
+    "type": "slider",
+    "label": "Debug text scale (%)",
+    "value": 140,
+    "min": 100,
+    "max": 180,
+    "step": 10,
+    "group": "Advanced"
+  },
+  "simStore": {
+    "type": "checkbox",
+    "label": "Simulate shared store unavailable (receiver only)",
+    "value": false,
+    "group": "Advanced"
+  },
+  "simWebFont": {
+    "type": "checkbox",
+    "label": "Simulate web fonts unavailable",
+    "value": false,
+    "group": "Advanced"
+  },
+  "simEmbeddedFont": {
+    "type": "checkbox",
+    "label": "Simulate embedded fonts unavailable",
+    "value": false,
+    "group": "Advanced"
+  },
+  "simThumbnail": {
+    "type": "checkbox",
+    "label": "Simulate Twitch thumbnails unavailable",
+    "value": false,
+    "group": "Advanced"
+  },
+  "simGraphic": {
+    "type": "checkbox",
+    "label": "Simulate decorative graphic unavailable",
+    "value": false,
+    "group": "Advanced"
+  },
+  "resetOutageSimulation": {
+    "type": "button",
+    "label": "Reset outage simulation",
+    "value": "Reset",
+    "group": "Advanced"
+  },
+  "receiverViewportPercent": {
+    "type": "slider",
+    "label": "Manual canvas scale (%) — manual mode only",
+    "value": 38,
+    "min": 10,
+    "max": 100,
+    "step": 1,
+    "group": "Advanced"
+  }
+}
